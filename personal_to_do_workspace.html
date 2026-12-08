@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Samsi - Personal To-Do</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Konfigurasi Tailwind untuk Dark Mode & Font -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar untuk tampilan yang lebih bersih */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.7);
+        }
+        /* Menyembunyikan scrollbar pada tab horizontal mobile tapi tetap bisa di-scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Animasi halus untuk item baru */
+        @keyframes fadeInSlide {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-task {
+            animation: fadeInSlide 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col md:flex-row selection:bg-primary-500 selection:text-white">
+
+    <!-- ==================== SIDEBAR / HEADER NAVIGATION ==================== -->
+    <aside class="w-full md:w-72 lg:w-80 bg-white dark:bg-slate-900 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-20 transition-colors duration-200">
+        
+        <!-- Logo & Dark Mode Toggle -->
+        <div class="p-4 md:p-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-primary-600 flex items-center justify-center text-white shadow-md shadow-primary-500/20">
+                    <!-- Icon Checklist -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight leading-none">Samsi</h1>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Personal To-Do</p>
+                </div>
+            </div>
+
+            <!-- Tombol Toggle Tema (Light / Dark Mode) -->
+            <button id="themeToggleBtn" title="Ganti Tema" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <!-- Icon Matahari (Muncul saat Dark Mode) -->
+                <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                </svg>
+                <!-- Icon Bulan (Muncul saat Light Mode) -->
+                <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Daftar Kategori (Horizontal di Mobile, Vertikal di Desktop) -->
+        <div class="p-3 md:p-4 flex-1 overflow-x-auto md:overflow-y-auto no-scrollbar">
+            <div class="hidden md:flex items-center justify-between px-2 mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Daftar To-Do Utama</span>
+                <span id="totalListsCount" class="text-xs font-medium text-slate-400">0</span>
+            </div>
+
+            <!-- Container List Kategori -->
+            <nav id="categoryList" class="flex md:flex-col gap-2 min-w-max md:min-w-0">
+                <!-- Item kategori akan dirender di sini via JavaScript -->
+            </nav>
+
+            <!-- Form Tambah Kategori Baru (Inline / Tersembunyi secara default) -->
+            <div id="newCategoryFormContainer" class="hidden mt-3 px-1">
+                <form id="newCategoryForm" class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl border border-primary-400 dark:border-primary-500">
+                    <input type="text" id="newCategoryInput" placeholder="Nama kategori..." maxlength="30"
+                        class="w-full bg-transparent text-sm px-2 py-1 focus:outline-none text-slate-800 dark:text-slate-100 placeholder-slate-400">
+                    <button type="submit" class="p-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors shrink-0" title="Simpan">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                    </button>
+                    <button type="button" id="cancelNewCategoryBtn" class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors shrink-0" title="Batal">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tombol "+ Kategori Baru" di Bawah Sidebar (Desktop) & Samping di Mobile -->
+        <div class="p-3 md:p-4 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/50">
+            <button id="showAddCategoryBtn" class="w-full py-2.5 px-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-primary-500 dark:hover:border-primary-500 text-slate-600 dark:text-slate-300 hover:text-primary-600 dark:hover:text-primary-400 font-medium text-sm flex items-center justify-center gap-2 transition-all hover:bg-primary-50/50 dark:hover:bg-primary-950/30">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                <span>Kategori Baru</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ==================== AREA UTAMA (DETAIL CHECKLIST) ==================== -->
+    <main class="flex-1 flex flex-col min-w-0 max-h-screen overflow-y-auto">
+        <div class="max-w-3xl w-full mx-auto p-4 sm:p-6 md:p-10 flex-1 flex flex-col">
+            
+            <!-- Header Kategori Aktif -->
+            <header class="mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                    <!-- Judul Kategori (Bisa berubah jadi input saat mode edit) -->
+                    <div id="categoryTitleWrapper" class="flex items-center gap-3 flex-1 min-w-0">
+                        <h2 id="activeCategoryTitle" class="text-2xl sm:text-3xl font-bold tracking-tight truncate">Kuliah</h2>
+                        <button id="editCategoryNameBtn" title="Ubah Nama Kategori" class="p-2 text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-xl transition-colors shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Form Edit Nama Kategori (Hidden by default) -->
+                    <form id="editCategoryNameForm" class="hidden items-center gap-2 flex-1">
+                        <input type="text" id="editCategoryNameInput" maxlength="30" class="text-xl sm:text-2xl font-bold bg-white dark:bg-slate-800 border border-primary-500 rounded-xl px-3 py-1.5 focus:outline-none w-full max-w-sm">
+                        <button type="submit" class="px-3 py-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-xl transition-colors">Simpan</button>
+                        <button type="button" id="cancelEditCategoryNameBtn" class="px-3 py-2 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-sm font-medium rounded-xl transition-colors">Batal</button>
+                    </form>
+
+                    <!-- Tombol Hapus Kategori -->
+                    <button id="deleteCategoryBtn" title="Hapus Kategori Ini" class="px-3 py-2 text-xs sm:text-sm font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-xl flex items-center gap-1.5 transition-colors shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                        <span class="hidden sm:inline">Hapus Kategori</span>
+                    </button>
+                </div>
+
+                <!-- Progress Bar Visual -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between text-sm mb-2">
+                        <span id="progressText" class="font-medium text-slate-600 dark:text-slate-300">0 dari 0 tugas selesai</span>
+                        <span id="progressPercent" class="font-bold text-primary-600 dark:text-primary-400">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div id="progressBarFill" class="h-full bg-primary-600 dark:bg-primary-500 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Form Input Tugas Baru -->
+            <form id="addTaskForm" class="mb-6">
+                <div class="flex items-center gap-2 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm focus-within:border-primary-500 dark:focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20 transition-all">
+                    <div class="pl-3 text-slate-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                    </div>
+                    <input type="text" id="newTaskInput" placeholder="Tambahkan detail checklist baru..." autocomplete="off"
+                        class="w-full bg-transparent py-2.5 px-2 text-sm sm:text-base focus:outline-none text-slate-800 dark:text-slate-100 placeholder-slate-400">
+                    <button type="submit" class="px-5 py-2.5 bg-primary-600 hover:bg-primary-700 active:scale-95 text-white font-medium text-sm rounded-xl shadow-sm shadow-primary-500/30 transition-all shrink-0">
+                        Tambah
+                    </button>
+                </div>
+            </form>
+
+            <!-- Filter Status & Aksi Cepat -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <!-- Filter Pills -->
+                <div class="flex items-center gap-1 bg-slate-200/70 dark:bg-slate-900 p-1 rounded-xl border border-slate-200/50 dark:border-slate-800">
+                    <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
+                        Semua
+                    </button>
+                    <button type="button" data-filter="active" class="filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                        Belum Selesai
+                    </button>
+                    <button type="button" data-filter="completed" class="filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                        Selesai
+                    </button>
+                </div>
+
+                <!-- Tombol Hapus yang Selesai -->
+                <button type="button" id="clearCompletedBtn" class="text-xs sm:text-sm font-medium text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition-colors hidden">
+                    Hapus yang Selesai
+                </button>
+            </div>
+
+            <!-- Daftar Checklist -->
+            <div id="taskListContainer" class="space-y-2.5 flex-1">
+                <!-- Item tugas akan dirender di sini via JavaScript -->
+            </div>
+
+            <!-- Empty State (Muncul jika tidak ada tugas) -->
+            <div id="emptyState" class="hidden flex-col items-center justify-center py-14 px-4 text-center bg-white/50 dark:bg-slate-900/30 rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 mt-2">
+                <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <h3 id="emptyStateTitle" class="text-base font-semibold text-slate-700 dark:text-slate-300">Belum ada tugas di sini</h3>
+                <p id="emptyStateDesc" class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xs">Ketik tugas pada kolom di atas dan tekan Enter untuk mulai mencatat.</p>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ==================== MODAL KONFIRMASI KUSTOM (PENGGANTI ALERT/CONFIRM) ==================== -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm transition-opacity">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl transform transition-all">
+            <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400 mb-3">
+                <div class="p-2 bg-rose-100 dark:bg-rose-950/60 rounded-xl">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                </div>
+                <h3 id="modalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Konfirmasi Hapus</h3>
+            </div>
+            <p id="modalMessage" class="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">
+                Apakah Anda yakin ingin menghapus item ini?
+            </p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button id="modalCancelBtn" class="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors">
+                    Batal
+                </button>
+                <button id="modalConfirmBtn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition-colors">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== NOTIFIKASI TOAST SEDERHANA ==================== -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span id="toastMessage">Pesan notifikasi</span>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        /**
+         * Aplikasi Personal To-Do List Bertingkat (Multi-List Workspace)
+         * Menggunakan localStorage untuk persistensi data otomatis.
+         */
+
+        // Kunci penyimpanan di localStorage
+        const STORAGE_KEY = 'Samsi_personal_data_v1';
+        const THEME_KEY = 'Samsi_theme_v1';
+
+        // Data bawaan awal (jika pengguna baru pertama kali membuka web)
+        const defaultData = {
+            activeCategoryId: 'cat-1',
+            categories: [
+                {
+                    id: 'cat-1',
+                    name: 'Kuliah',
+                    tasks: [
+                        { id: 't-101', text: 'Menyelesaikan makalah Sistem Informasi Bab 2', completed: true },
+                        { id: 't-102', text: 'Membaca jurnal referensi untuk tugas akhir', completed: false },
+                        { id: 't-103', text: 'Diskusi kelompok via Zoom jam 19.00', completed: false }
+                    ]
+                },
+                {
+                    id: 'cat-2',
+                    name: 'Kantor',
+                    tasks: [
+                        { id: 't-201', text: 'Kirim laporan progres mingguan ke manajer', completed: true },
+                        { id: 't-202', text: 'Review desain UI/UX halaman dashboard', completed: true },
+                        { id: 't-203', text: 'Siapkan slide presentasi untuk klien besok', completed: false },
+                        { id: 't-204', text: 'Balas email vendor terkait jadwal meeting', completed: false }
+                    ]
+                },
+                {
+                    id: 'cat-3',
+                    name: 'Pribadi',
+                    tasks: [
+                        { id: 't-301', text: 'Olahraga lari pagi 30 menit', completed: false },
+                        { id: 't-302', text: 'Bayar tagihan listrik dan internet bulanan', completed: false }
+                    ]
+                }
+            ]
+        };
+
+        // State Aplikasi
+        let appState = {
+            activeCategoryId: null,
+            categories: [],
+            currentFilter: 'all', // 'all' | 'active' | 'completed'
+            editingTaskId: null
+        };
+
+        // Referensi Elemen DOM
+        const DOM = {
+            html: document.documentElement,
+            themeToggleBtn: document.getElementById('themeToggleBtn'),
+            sunIcon: document.getElementById('sunIcon'),
+            moonIcon: document.getElementById('moonIcon'),
+            categoryList: document.getElementById('categoryList'),
+            totalListsCount: document.getElementById('totalListsCount'),
+            showAddCategoryBtn: document.getElementById('showAddCategoryBtn'),
+            newCategoryFormContainer: document.getElementById('newCategoryFormContainer'),
+            newCategoryForm: document.getElementById('newCategoryForm'),
+            newCategoryInput: document.getElementById('newCategoryInput'),
+            cancelNewCategoryBtn: document.getElementById('cancelNewCategoryBtn'),
+            
+            activeCategoryTitle: document.getElementById('activeCategoryTitle'),
+            categoryTitleWrapper: document.getElementById('categoryTitleWrapper'),
+            editCategoryNameBtn: document.getElementById('editCategoryNameBtn'),
+            editCategoryNameForm: document.getElementById('editCategoryNameForm'),
+            editCategoryNameInput: document.getElementById('editCategoryNameInput'),
+            cancelEditCategoryNameBtn: document.getElementById('cancelEditCategoryNameBtn'),
+            deleteCategoryBtn: document.getElementById('deleteCategoryBtn'),
+            
+            progressText: document.getElementById('progressText'),
+            progressPercent: document.getElementById('progressPercent'),
+            progressBarFill: document.getElementById('progressBarFill'),
+            
+            addTaskForm: document.getElementById('addTaskForm'),
+            newTaskInput: document.getElementById('newTaskInput'),
+            filterBtns: document.querySelectorAll('.filter-btn'),
+            clearCompletedBtn: document.getElementById('clearCompletedBtn'),
+            taskListContainer: document.getElementById('taskListContainer'),
+            emptyState: document.getElementById('emptyState'),
+            emptyStateTitle: document.getElementById('emptyStateTitle'),
+            emptyStateDesc: document.getElementById('emptyStateDesc'),
+
+            confirmModal: document.getElementById('confirmModal'),
+            modalTitle: document.getElementById('modalTitle'),
+            modalMessage: document.getElementById('modalMessage'),
+            modalCancelBtn: document.getElementById('modalCancelBtn'),
+            modalConfirmBtn: document.getElementById('modalConfirmBtn'),
+
+            toastNotification: document.getElementById('toastNotification'),
+            toastMessage: document.getElementById('toastMessage')
+        };
+
+        // ==================== INISIALISASI & PENYIMPANAN ====================
+
+        function initApp() {
+            initTheme();
+            loadData();
+            setupEventListeners();
+            renderAll();
+        }
+
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.categories) && parsed.categories.length > 0) {
+                        appState.categories = parsed.categories;
+                        appState.activeCategoryId = parsed.activeCategoryId || parsed.categories[0].id;
+                        // Pastikan activeCategoryId valid
+                        if (!appState.categories.some(c => c.id === appState.activeCategoryId)) {
+                            appState.activeCategoryId = appState.categories[0].id;
+                        }
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error('Gagal memuat data dari localStorage:', e);
+            }
+            // Gunakan data default jika belum ada data tersimpan
+            appState.categories = JSON.parse(JSON.stringify(defaultData.categories));
+            appState.activeCategoryId = defaultData.activeCategoryId;
+            saveData();
+        }
+
+        function saveData() {
+            try {
+                const dataToSave = {
+                    activeCategoryId: appState.activeCategoryId,
+                    categories: appState.categories
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+            } catch (e) {
+                console.error('Gagal menyimpan data ke localStorage:', e);
+            }
+        }
+
+        // ==================== PENGATURAN TEMA (DARK / LIGHT MODE) ====================
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem(THEME_KEY);
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                DOM.html.classList.add('dark');
+                DOM.sunIcon.classList.remove('hidden');
+                DOM.moonIcon.classList.add('hidden');
+            } else {
+                DOM.html.classList.remove('dark');
+                DOM.sunIcon.classList.add('hidden');
+                DOM.moonIcon.classList.remove('hidden');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = DOM.html.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            
+            if (isDark) {
+                DOM.sunIcon.classList.remove('hidden');
+                DOM.moonIcon.classList.add('hidden');
+            } else {
+                DOM.sunIcon.classList.add('hidden');
+                DOM.moonIcon.classList.remove('hidden');
+            }
+        }
+
+        // ==================== HELPER FUNCTIONS ====================
+
+        function getActiveCategory() {
+            return appState.categories.find(c => c.id === appState.activeCategoryId) || appState.categories[0];
+        }
+
+        function generateId(prefix = 'id') {
+            return `${prefix}-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+        }
+
+        let toastTimeout;
+        function showToast(message) {
+            DOM.toastMessage.textContent = message;
+            DOM.toastNotification.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                DOM.toastNotification.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+
+        // Custom Modal Konfirmasi
+        let confirmCallback = null;
+        function openConfirmModal(title, message, onConfirm) {
+            DOM.modalTitle.textContent = title;
+            DOM.modalMessage.textContent = message;
+            confirmCallback = onConfirm;
+            DOM.confirmModal.classList.remove('hidden');
+            DOM.confirmModal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            DOM.confirmModal.classList.add('hidden');
+            DOM.confirmModal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        // ==================== RENDERING UI ====================
+
+        function renderAll() {
+            renderCategories();
+            renderActiveWorkspace();
+        }
+
+        function renderCategories() {
+            DOM.categoryList.innerHTML = '';
+            DOM.totalListsCount.textContent = appState.categories.length;
+
+            appState.categories.forEach(category => {
+                const isActive = category.id === appState.activeCategoryId;
+                const uncompletedCount = category.tasks.filter(t => !t.completed).length;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `group flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left ${
+                    isActive 
+                    ? 'bg-primary-600 text-white shadow-md shadow-primary-500/20' 
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80'
+                }`;
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2.5 truncate">
+                        <svg class="w-4 h-4 shrink-0 ${isActive ? 'text-primary-200' : 'text-slate-400 group-hover:text-primary-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                        </svg>
+                        <span class="truncate">${escapeHTML(category.name)}</span>
+                    </div>
+                    <span class="text-xs px-2 py-0.5 rounded-full font-semibold shrink-0 ${
+                        isActive 
+                        ? 'bg-white/20 text-white' 
+                        : uncompletedCount > 0 
+                            ? 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300' 
+                            : 'bg-slate-100 dark:bg-slate-800/50 text-slate-400 dark:text-slate-500'
+                    }">
+                        ${uncompletedCount}
+                    </span>
+                `;
+
+                btn.addEventListener('click', () => {
+                    if (appState.activeCategoryId !== category.id) {
+                        appState.activeCategoryId = category.id;
+                        appState.editingTaskId = null;
+                        cancelEditCategoryName();
+                        saveData();
+                        renderAll();
+                    }
+                });
+
+                DOM.categoryList.appendChild(btn);
+            });
+        }
+
+        function renderActiveWorkspace() {
+            const category = getActiveCategory();
+            if (!category) return;
+
+            // Update Judul
+            DOM.activeCategoryTitle.textContent = category.name;
+
+            // Update Progress Bar
+            const totalTasks = category.tasks.length;
+            const completedTasks = category.tasks.filter(t => t.completed).length;
+            const percentage = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
+
+            DOM.progressText.textContent = `${completedTasks} dari ${totalTasks} tugas selesai`;
+            DOM.progressPercent.textContent = `${percentage}%`;
+            DOM.progressBarFill.style.width = `${percentage}%`;
+
+            // Tampilkan/sembunyikan tombol "Hapus yang Selesai"
+            if (completedTasks > 0) {
+                DOM.clearCompletedBtn.classList.remove('hidden');
+            } else {
+                DOM.clearCompletedBtn.classList.add('hidden');
+            }
+
+            // Update tampilan tombol filter
+            DOM.filterBtns.forEach(btn => {
+                const filterType = btn.getAttribute('data-filter');
+                if (filterType === appState.currentFilter) {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm';
+                } else {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                }
+            });
+
+            // Filter daftar tugas
+            const filteredTasks = category.tasks.filter(task => {
+                if (appState.currentFilter === 'active') return !task.completed;
+                if (appState.currentFilter === 'completed') return task.completed;
+                return true;
+            });
+
+            // Render list tugas
+            DOM.taskListContainer.innerHTML = '';
+
+            if (filteredTasks.length === 0) {
+                DOM.emptyState.classList.remove('hidden');
+                DOM.emptyState.classList.add('flex');
+                
+                if (totalTasks === 0) {
+                    DOM.emptyStateTitle.textContent = `Belum ada tugas di "${category.name}"`;
+                    DOM.emptyStateDesc.textContent = 'Ketik detail checklist baru pada kolom di atas untuk mulai mencatat.';
+                } else if (appState.currentFilter === 'active') {
+                    DOM.emptyStateTitle.textContent = 'Semua tugas sudah selesai!';
+                    DOM.emptyStateDesc.textContent = 'Kerja bagus! Tidak ada tugas yang tertunda di kategori ini.';
+                } else {
+                    DOM.emptyStateTitle.textContent = 'Belum ada tugas yang selesai';
+                    DOM.emptyStateDesc.textContent = 'Centang kotak di samping tugas untuk menandainya sebagai selesai.';
+                }
+            } else {
+                DOM.emptyState.classList.add('hidden');
+                DOM.emptyState.classList.remove('flex');
+
+                filteredTasks.forEach(task => {
+                    const taskEl = createTaskElement(task);
+                    DOM.taskListContainer.appendChild(taskEl);
+                });
+            }
+        }
+
+        function createTaskElement(task) {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = `animate-task group flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border transition-all ${
+                task.completed 
+                ? 'border-slate-100 dark:border-slate-800/60 bg-slate-50/70 dark:bg-slate-900/40' 
+                : 'border-slate-200/80 dark:border-slate-800 hover:border-primary-300 dark:hover:border-primary-700 shadow-sm'
+            }`;
+
+            // Jika tugas sedang dalam mode edit inline
+            if (appState.editingTaskId === task.id) {
+                itemDiv.innerHTML = `
+                    <form class="flex items-center gap-2 w-full" id="editTaskForm-${task.id}">
+                        <input type="text" id="editTaskInput-${task.id}" value="${escapeHTML(task.text)}" 
+                            class="w-full bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-sm sm:text-base px-3 py-1.5 rounded-xl border border-primary-500 focus:outline-none">
+                        <button type="submit" class="px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white text-xs sm:text-sm font-medium rounded-xl transition-colors shrink-0">
+                            Simpan
+                        </button>
+                        <button type="button" id="cancelEditTask-${task.id}" class="px-3 py-1.5 bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs sm:text-sm font-medium rounded-xl transition-colors shrink-0">
+                            Batal
+                        </button>
+                    </form>
+                `;
+
+                setTimeout(() => {
+                    const input = document.getElementById(`editTaskInput-${task.id}`);
+                    const form = document.getElementById(`editTaskForm-${task.id}`);
+                    const cancelBtn = document.getElementById(`cancelEditTask-${task.id}`);
+                    
+                    if (input) {
+                        input.focus();
+                        input.setSelectionRange(input.value.length, input.value.length);
+                    }
+
+                    form?.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        const newText = input.value.trim();
+                        if (newText) {
+                            updateTaskText(task.id, newText);
+                        } else {
+                            appState.editingTaskId = null;
+                            renderActiveWorkspace();
+                        }
+                    });
+
+                    cancelBtn?.addEventListener('click', () => {
+                        appState.editingTaskId = null;
+                        renderActiveWorkspace();
+                    });
+                }, 0);
+
+                return itemDiv;
+            }
+
+            // Tampilan Normal Tugas
+            itemDiv.innerHTML = `
+                <div class="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
+                    <!-- Custom Checkbox -->
+                    <button type="button" aria-label="Tandai selesai" class="toggle-check-btn mt-0.5 sm:mt-0 w-5 h-5 sm:w-6 sm:h-6 rounded-lg border-2 flex items-center justify-center transition-all shrink-0 ${
+                        task.completed 
+                        ? 'bg-emerald-500 border-emerald-500 text-white' 
+                        : 'border-slate-300 dark:border-slate-600 hover:border-primary-500 dark:hover:border-primary-400'
+                    }">
+                        ${task.completed ? `
+                            <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        ` : ''}
+                    </button>
+
+                    <!-- Teks Tugas (Double click untuk edit) -->
+                    <span title="Klik ganda untuk mengedit" class="task-text text-sm sm:text-base break-words cursor-pointer select-none transition-all ${
+                        task.completed 
+                        ? 'line-through text-slate-400 dark:text-slate-500' 
+                        : 'text-slate-700 dark:text-slate-200 font-medium'
+                    }">${escapeHTML(task.text)}</span>
+                </div>
+
+                <!-- Tombol Aksi (Edit & Hapus) -->
+                <div class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+                    <button type="button" title="Edit tugas" class="edit-task-btn p-2 text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                    </button>
+                    <button type="button" title="Hapus tugas" class="delete-task-btn p-2 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-xl transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
+                    </button>
+                </div>
+            `;
+
+            // Event Listeners Item Tugas
+            itemDiv.querySelector('.toggle-check-btn').addEventListener('click', () => toggleTaskCompletion(task.id));
+            itemDiv.querySelector('.task-text').addEventListener('dblclick', () => {
+                appState.editingTaskId = task.id;
+                renderActiveWorkspace();
+            });
+            itemDiv.querySelector('.edit-task-btn').addEventListener('click', () => {
+                appState.editingTaskId = task.id;
+                renderActiveWorkspace();
+            });
+            itemDiv.querySelector('.delete-task-btn').addEventListener('click', () => deleteTask(task.id));
+
+            return itemDiv;
+        }
+
+        // ==================== AKSI MANAJEMEN KATEGORI ====================
+
+        function addCategory(name) {
+            const newCat = {
+                id: generateId('cat'),
+                name: name.trim(),
+                tasks: []
+            };
+            appState.categories.push(newCat);
+            appState.activeCategoryId = newCat.id;
+            appState.currentFilter = 'all';
+            saveData();
+            renderAll();
+            showToast(`Kategori "${newCat.name}" ditambahkan`);
+        }
+
+        function renameActiveCategory(newName) {
+            const category = getActiveCategory();
+            if (!category) return;
+            category.name = newName.trim();
+            saveData();
+            renderAll();
+            showToast('Nama kategori diperbarui');
+        }
+
+        function deleteActiveCategory() {
+            if (appState.categories.length <= 1) {
+                showToast('Minimal harus ada 1 kategori tersisa');
+                return;
+            }
+
+            const category = getActiveCategory();
+            openConfirmModal(
+                'Hapus Kategori?',
+                `Kategori "${category.name}" beserta ${category.tasks.length} tugas di dalamnya akan dihapus secara permanen.`,
+                () => {
+                    appState.categories = appState.categories.filter(c => c.id !== category.id);
+                    appState.activeCategoryId = appState.categories[0].id;
+                    saveData();
+                    renderAll();
+                    showToast(`Kategori "${category.name}" dihapus`);
+                }
+            );
+        }
+
+        function cancelEditCategoryName() {
+            DOM.editCategoryNameForm.classList.add('hidden');
+            DOM.editCategoryNameForm.classList.remove('flex');
+            DOM.categoryTitleWrapper.classList.remove('hidden');
+            DOM.categoryTitleWrapper.classList.add('flex');
+        }
+
+        // ==================== AKSI MANAJEMEN TUGAS (CHECKLIST) ====================
+
+        function addTask(text) {
+            const category = getActiveCategory();
+            if (!category) return;
+
+            const newTask = {
+                id: generateId('task'),
+                text: text.trim(),
+                completed: false
+            };
+
+            // Tambahkan di paling atas agar langsung terlihat
+            category.tasks.unshift(newTask);
+            
+            // Jika sedang berada di filter 'completed', kembalikan ke 'all' agar user melihat tugas barunya
+            if (appState.currentFilter === 'completed') {
+                appState.currentFilter = 'all';
+            }
+
+            saveData();
+            renderAll();
+        }
+
+        function toggleTaskCompletion(taskId) {
+            const category = getActiveCategory();
+            if (!category) return;
+
+            const task = category.tasks.find(t => t.id === taskId);
+            if (task) {
+                task.completed = !task.completed;
+                saveData();
+                renderAll();
+            }
+        }
+
+        function updateTaskText(taskId, newText) {
+            const category = getActiveCategory();
+            if (!category) return;
+
+            const task = category.tasks.find(t => t.id === taskId);
+            if (task) {
+                task.text = newText;
+                appState.editingTaskId = null;
+                saveData();
+                renderActiveWorkspace();
+                showToast('Tugas diperbarui');
+            }
+        }
+
+        function deleteTask(taskId) {
+            const category = getActiveCategory();
+            if (!category) return;
+
+            category.tasks = category.tasks.filter(t => t.id !== taskId);
+            saveData();
+            renderAll();
+            showToast('Tugas dihapus');
+        }
+
+        function clearCompletedTasks() {
+            const category = getActiveCategory();
+            if (!category) return;
+
+            const completedCount = category.tasks.filter(t => t.completed).length;
+            if (completedCount === 0) return;
+
+            openConfirmModal(
+                'Bersihkan Tugas Selesai?',
+                `Hapus ${completedCount} tugas yang sudah selesai di kategori "${category.name}"?`,
+                () => {
+                    category.tasks = category.tasks.filter(t => !t.completed);
+                    saveData();
+                    renderAll();
+                    showToast(`${completedCount} tugas selesai dibersihkan`);
+                }
+            );
+        }
+
+        // Keamanan XSS dasar untuk teks input pengguna
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ==================== EVENT LISTENERS ====================
+
+        function setupEventListeners() {
+            // Toggle Theme
+            DOM.themeToggleBtn.addEventListener('click', toggleTheme);
+
+            // Tampilkan Input Kategori Baru
+            DOM.showAddCategoryBtn.addEventListener('click', () => {
+                DOM.newCategoryFormContainer.classList.remove('hidden');
+                DOM.showAddCategoryBtn.classList.add('hidden');
+                DOM.newCategoryInput.value = '';
+                DOM.newCategoryInput.focus();
+            });
+
+            // Batal Tambah Kategori Baru
+            DOM.cancelNewCategoryBtn.addEventListener('click', () => {
+                DOM.newCategoryFormContainer.classList.add('hidden');
+                DOM.showAddCategoryBtn.classList.remove('hidden');
+            });
+
+            // Submit Kategori Baru
+            DOM.newCategoryForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const val = DOM.newCategoryInput.value.trim();
+                if (val) {
+                    addCategory(val);
+                    DOM.newCategoryFormContainer.classList.add('hidden');
+                    DOM.showAddCategoryBtn.classList.remove('hidden');
+                }
+            });
+
+            // Mulai Edit Nama Kategori
+            DOM.editCategoryNameBtn.addEventListener('click', () => {
+                const category = getActiveCategory();
+                if (!category) return;
+                DOM.categoryTitleWrapper.classList.add('hidden');
+                DOM.categoryTitleWrapper.classList.remove('flex');
+                DOM.editCategoryNameForm.classList.remove('hidden');
+                DOM.editCategoryNameForm.classList.add('flex');
+                DOM.editCategoryNameInput.value = category.name;
+                DOM.editCategoryNameInput.focus();
+                DOM.editCategoryNameInput.select();
+            });
+
+            // Batal Edit Nama Kategori
+            DOM.cancelEditCategoryNameBtn.addEventListener('click', cancelEditCategoryName);
+
+            // Submit Edit Nama Kategori
+            DOM.editCategoryNameForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const newName = DOM.editCategoryNameInput.value.trim();
+                if (newName) {
+                    renameActiveCategory(newName);
+                }
+                cancelEditCategoryName();
+            });
+
+            // Hapus Kategori
+            DOM.deleteCategoryBtn.addEventListener('click', deleteActiveCategory);
+
+            // Tambah Tugas Baru
+            DOM.addTaskForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const text = DOM.newTaskInput.value.trim();
+                if (text) {
+                    addTask(text);
+                    DOM.newTaskInput.value = '';
+                }
+            });
+
+            // Filter Status Tugas
+            DOM.filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    appState.currentFilter = btn.getAttribute('data-filter');
+                    renderActiveWorkspace();
+                });
+            });
+
+            // Hapus Semua Tugas Selesai
+            DOM.clearCompletedBtn.addEventListener('click', clearCompletedTasks);
+
+            // Event Modal Konfirmasi
+            DOM.modalCancelBtn.addEventListener('click', closeConfirmModal);
+            DOM.modalConfirmBtn.addEventListener('click', () => {
+                if (typeof confirmCallback === 'function') {
+                    confirmCallback();
+                }
+                closeConfirmModal();
+            });
+            DOM.confirmModal.addEventListener('click', (e) => {
+                if (e.target === DOM.confirmModal) closeConfirmModal();
+            });
+        }
+
+        // Jalankan Aplikasi
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
